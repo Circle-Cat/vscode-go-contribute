@@ -6,7 +6,7 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
-    "test": "tsx --test test/**/*.test.ts",
+    "test": "bash -c 'shopt -s globstar nullglob; exec tsx --test test/**/*.test.ts'",
     "start": "node dist/server.js"
   },
   "dependencies": {
