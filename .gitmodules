@@ -1,0 +1,3 @@
+[submodule "vscode-go"]
+	path = vscode-go
+	url = https://go.googlesource.com/vscode-go
