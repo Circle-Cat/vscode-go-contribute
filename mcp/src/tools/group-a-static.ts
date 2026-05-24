@@ -1,6 +1,6 @@
 import type { Tool } from "../server.js";
 import { runCommand } from "../lib/exec.js";
-import { EXTENSION_DIR, VSCODE_GO_DIR } from "../lib/paths.js";
+import { EXTENSION_DIR } from "../lib/paths.js";
 
 const lint: Tool = {
   definition: {
@@ -57,7 +57,7 @@ const generateCheck: Tool = {
     const r = await runCommand(
       "go",
       ["run", "tools/generate.go", "-w=false", "-gopls=true"],
-      { cwd: VSCODE_GO_DIR },
+      { cwd: EXTENSION_DIR },
     );
     return {
       ok: r.exitCode === 0,

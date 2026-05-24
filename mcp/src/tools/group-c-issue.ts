@@ -113,8 +113,11 @@ const gerritMail: Tool = {
       r.stdout.match(/https:\/\/go-review\.googlesource\.com\/c\/\S+/) ??
       r.stderr.match(/https:\/\/go-review\.googlesource\.com\/c\/\S+/);
     const numMatch = urlMatch?.[0].match(/\/(\d+)(?:$|\/)/);
+    // ok tracks process success only; cl_url is best-effort (Gerrit may
+    // print the URL to stderr in formats that don't match if its output
+    // changes). Caller can still inspect exit_code + stdout_tail.
     return {
-      ok: r.exitCode === 0 && urlMatch !== null,
+      ok: r.exitCode === 0,
       cl_url: urlMatch?.[0] ?? null,
       cl_number: numMatch ? Number(numMatch[1]) : null,
       exit_code: r.exitCode,

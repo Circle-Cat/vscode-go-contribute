@@ -39,3 +39,15 @@ test("runCommand passes env and cwd", async () => {
   );
   assert.match(res.stdout, /^\/tmp:bar/);
 });
+
+test("runCommand preserves binary stdout when encoding=binary", async () => {
+  // Write bytes 0x89 0x50 0x4E 0x47 0xff 0x00 0x80 (PNG-like, plus high bytes).
+  const script = `process.stdout.write(Buffer.from([0x89,0x50,0x4e,0x47,0xff,0x00,0x80]))`;
+  const res = await runCommand("node", ["-e", script], { encoding: "binary" });
+  assert.equal(res.exitCode, 0);
+  const buf = Buffer.from(res.stdout, "binary");
+  assert.deepEqual(
+    Array.from(buf),
+    [0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0x80],
+  );
+});

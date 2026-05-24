@@ -5,6 +5,10 @@ export interface RunOptions {
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
   input?: string;
+  // When 'binary', stdout is preserved byte-for-byte (each byte maps to a
+  // char 0x00..0xFF). Use for processes producing binary stdout like PNG.
+  // Default 'utf8'.
+  encoding?: "utf8" | "binary";
 }
 
 export interface RunResult {
@@ -29,7 +33,7 @@ export function runCommand(
       env: opts.env ?? process.env,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    let stdout = "";
+    const stdoutChunks: Buffer[] = [];
     let stderr = "";
     let timedOut = false;
 
@@ -39,7 +43,9 @@ export function runCommand(
       setTimeout(() => child.kill("SIGKILL"), 2000);
     }, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
-    child.stdout.on("data", (d) => (stdout += d.toString()));
+    child.stdout.on("data", (d) =>
+      stdoutChunks.push(Buffer.isBuffer(d) ? d : Buffer.from(d)),
+    );
     child.stderr.on("data", (d) => (stderr += d.toString()));
 
     if (opts.input) {
@@ -49,6 +55,11 @@ export function runCommand(
 
     child.on("close", (code, signal) => {
       clearTimeout(timeout);
+      const stdoutBuf = Buffer.concat(stdoutChunks);
+      const stdout =
+        opts.encoding === "binary"
+          ? stdoutBuf.toString("binary")
+          : stdoutBuf.toString("utf8");
       resolve({
         exitCode: code ?? (signal ? 128 : -1),
         stdout,

@@ -73,7 +73,7 @@ const screenshot: Tool = {
     const r = await runCommand(
       "import",
       ["-window", "root", "-display", process.env.DISPLAY ?? ":99", "png:-"],
-      {},
+      { encoding: "binary" },
     );
     if (r.exitCode !== 0) {
       return { ok: false, error: r.stderr.slice(-2000), exit_code: r.exitCode };

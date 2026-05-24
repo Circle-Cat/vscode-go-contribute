@@ -22,9 +22,9 @@ if ! claude mcp list 2>/dev/null | grep -q '^vscode-go-test'; then
     node "$HOME/vscode-go-contribute/mcp/dist/server.js"
 fi
 
-# (d) vscode-go Go tools (gopls, etc.)
+# (d) vscode-go Go tools (gopls, etc.) — installtools lives under extension/
 if ! command -v gopls >/dev/null 2>&1; then
-  ( cd vscode-go && go run tools/installtools/main.go )
+  ( cd vscode-go/extension && go run tools/installtools/main.go )
 fi
 
 # (e) vscode-go extension npm deps
