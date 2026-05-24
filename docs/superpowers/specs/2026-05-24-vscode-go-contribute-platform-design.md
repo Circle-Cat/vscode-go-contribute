@@ -249,7 +249,7 @@ claude
 | Tool | Input | Output | Backing call |
 |---|---|---|---|
 | `unit_test` | `{ grep?: string }` | `{ passed, failed, skipped, failures: [{title,error,stack}] }` | `MOCHA_GREP=$grep npm run unit-test`, Mocha JSON reporter |
-| `integration_test` | `{ grep?: string, with_gopls?: boolean }` | Same shape as `unit_test` + `{ vscode_version }` | `DISPLAY=:99 MOCHA_GREP=$grep npm run test` (or `:gopls` variant) |
+| `integration_test` | `{ grep?: string, with_gopls?: boolean }` | Same shape as `unit_test` + `{ vscode_version }` | `DISPLAY=:99 MOCHA_GREP=$grep npm run test`. When `with_gopls=true`, runs the `npm run test:gopls` variant that boots the suite with a real gopls process. |
 
 #### Group C — Issue / Gerrit
 
@@ -257,7 +257,7 @@ claude
 |---|---|---|---|
 | `list_milestone_issues` | `{ milestone: number, state?: "open"\|"all" }` | `{ issues: [{number,title,labels,assignees,body_snippet}] }` | `gh api repos/golang/vscode-go/issues?milestone=N&state=...` |
 | `get_issue` | `{ number: number }` | `{ title, body, labels, comments: [{author,body}] }` | `gh issue view N --repo golang/vscode-go --json ...` |
-| `gerrit_mail` | `{ reviewers?: string[], topic?: string, draft?: boolean }` | `{ ok, cl_url, cl_number }` | `cd vscode-go && git codereview mail [-r ...]`; parse stdout for the `https://go-review.googlesource.com/c/...` URL |
+| `gerrit_mail` | `{ reviewers?: string[], topic?: string, draft?: boolean }` | `{ ok, cl_url, cl_number }` | `cd vscode-go && git codereview mail [-r ...]`; parse stdout for the `https://go-review.googlesource.com/c/...` URL. When `draft=true`, passes `-d` to create a draft CL (not visible to reviewers until published). |
 
 #### Group D — UI smoke
 
@@ -335,8 +335,8 @@ After implementation, execute the following in order. All must pass before the p
 | # | Check | Pass criterion |
 |---|---|---|
 | 1 | `docker build -f ~/devops/coder/docker/build/Dockerfile.vscode-go-contribute.Dockerfile -t vgc:test .` | exit 0 |
-| 2 | `docker run --rm -it -v ~/vscode-go-contribute:/home/coder/vscode-go-contribute vgc:test bash -lc '$HOME/vscode-go-contribute/scripts/entrypoint.sh'` | Xvfb running, `claude mcp list` shows `vscode-go-test`, no errors in bootstrap |
-| 3 | MCP inspector / `claude mcp call` lists all 12 tools | 12 tool names present with valid JSON-schema input shapes |
+| 2 | `docker run --rm -it -v ~/vscode-go-contribute:/home/coder/vscode-go-contribute vgc:test bash -lc '$HOME/vscode-go-contribute/scripts/entrypoint.sh'` (target path is `/home/coder/...` because the base image fixes `USER=coder`, so `$HOME=/home/coder` inside the container) | Xvfb running, `claude mcp list` shows `vscode-go-test`, no errors in bootstrap |
+| 3 | `npx @modelcontextprotocol/inspector --cli node mcp/dist/server.js --method tools/list` from inside the container lists all 12 tools | 12 tool names present with valid JSON-schema input shapes |
 | 4 | `lint` tool invoked against vscode-go master HEAD | Returns structured `{ok, findings}`; result shape valid even if findings non-empty |
 | 5 | `unit_test` tool invoked with no grep | `passed > 0`, `failed == 0` |
 | 6 | `integration_test` tool with a narrow grep (e.g. `grep: "extension activation"`) | VS Code download succeeds, Xvfb runs the suite, `failed == 0` |
@@ -355,3 +355,4 @@ After implementation, execute the following in order. All must pass before the p
 - Exact `node:child_process` spawn options for VS Code under Xvfb (some flags differ across `@vscode/test-electron` versions).
 - Whether to pin the vscode-go submodule to a tag or track `master`. Default plan: track `master`, but record the SHA in each CL's commit message.
 - Whether to expose `gh auth status` as an MCP tool or assume the user runs it manually.
+- Go version multiplexing. Ubuntu 24.04's `golang` package is Go 1.22. Some open issues (e.g. #3744) target Go 1.24+ behavior. Options: (a) leave the agent to `go install golang.org/dl/go1.24@latest` on demand; (b) preinstall a fixed alternate Go in the image; (c) install via `gvm`/asdf. Default plan: (a), unless the chosen issue forces otherwise.
