@@ -3,10 +3,15 @@ import { runCommand } from "../lib/exec.js";
 import { parseMochaJson } from "../lib/mocha-parse.js";
 import { EXTENSION_DIR } from "../lib/paths.js";
 
-function envFor(grep?: string) {
-  const env = { ...process.env, MOCHA_REPORTER: "json" } as NodeJS.ProcessEnv;
-  if (grep) env.MOCHA_GREP = grep;
-  return env;
+// vscode-go's `unit-test` / `test` / `test:gopls` npm scripts don't read
+// MOCHA_REPORTER from the environment (Mocha has no such env var). Pass
+// `--reporter json` (and optionally `--grep ...`) as CLI args through
+// `npm run ... -- ...` so they get appended to the underlying mocha
+// invocation.
+function mochaArgs(grep?: string): string[] {
+  const args = ["--", "--reporter", "json"];
+  if (grep) args.push("--grep", grep);
+  return args;
 }
 
 const unitTest: Tool = {
@@ -22,9 +27,8 @@ const unitTest: Tool = {
   },
   handler: async (args) => {
     const grep = (args as { grep?: string }).grep;
-    const r = await runCommand("npm", ["run", "unit-test"], {
+    const r = await runCommand("npm", ["run", "unit-test", ...mochaArgs(grep)], {
       cwd: EXTENSION_DIR,
-      env: envFor(grep),
     });
     const parsed = parseMochaJson(r.stdout);
     return {
@@ -54,9 +58,9 @@ const integrationTest: Tool = {
   handler: async (args) => {
     const a = args as { grep?: string; with_gopls?: boolean };
     const script = a.with_gopls ? "test:gopls" : "test";
-    const r = await runCommand("npm", ["run", script], {
+    const r = await runCommand("npm", ["run", script, ...mochaArgs(a.grep)], {
       cwd: EXTENSION_DIR,
-      env: { ...envFor(a.grep), DISPLAY: process.env.DISPLAY ?? ":99" },
+      env: { ...process.env, DISPLAY: process.env.DISPLAY ?? ":99" },
     });
     const parsed = parseMochaJson(r.stdout);
     return {
