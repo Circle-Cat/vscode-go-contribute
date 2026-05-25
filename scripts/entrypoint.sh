@@ -4,8 +4,12 @@ cd "$HOME/vscode-go-contribute"
 
 ./scripts/bootstrap.sh
 
-# Xvfb on :99 for integration tests + dev host
-if ! pgrep -f "Xvfb :99" >/dev/null; then
+# Xvfb on :99 for integration tests + dev host. Use `pgrep -x Xvfb` (exact
+# process-name match) instead of `pgrep -f "Xvfb :99"`; the latter matches
+# anything with "Xvfb :99" in its argv, which produces false positives when
+# this entrypoint is invoked via a wrapper whose own argv contains the string
+# (e.g. the SMOKE.md verification commands).
+if ! pgrep -x Xvfb >/dev/null; then
   Xvfb :99 -screen 0 1280x800x24 -ac +extension GLX +render -noreset &
   echo $! > /tmp/xvfb.pid
 fi
