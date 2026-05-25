@@ -187,10 +187,14 @@ docker run --rm \
       printf "%s\n" "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"stop_dev_host\",\"arguments\":{}}}"
       sleep 3
     ) | node dist/server.js | tee /tmp/smoke7.out >/dev/null
-    PNG_LEN=$(grep -o "\"png_base64\":\"[^\"]*\"" /tmp/smoke7.out | head -1 | wc -c)
+    # MCP wraps tool results in a stringified `text` field, so internal quotes
+    # arrive escaped as \" and the field looks like \"png_base64\": \"...\"
+    # in the raw stdout. Grep for the escaped form (and the literal
+    # killed_pid token) accordingly.
+    PNG_LEN=$(grep -oE "\\\\\"png_base64\\\\\":[[:space:]]*\\\\\"[A-Za-z0-9+/=]+\\\\\"" /tmp/smoke7.out | head -1 | wc -c)
     echo "png_base64_length=$PNG_LEN"
     [ "$PNG_LEN" -gt 1400 ] && echo "SMOKE7_OK" || echo "SMOKE7_FAIL_PNG"
-    grep -q "\"killed_pid\":" /tmp/smoke7.out && echo "SMOKE7_KILLED_OK" || echo "SMOKE7_KILL_MISS"
+    grep -q "killed_pid" /tmp/smoke7.out && echo "SMOKE7_KILLED_OK" || echo "SMOKE7_KILL_MISS"
   '
 ```
 
