@@ -1,0 +1,16 @@
+# MCP server build artifacts
+mcp/node_modules/
+mcp/dist/
+
+# vscode-go nested deps (managed inside the submodule)
+vscode-go/extension/node_modules/
+
+# Runtime state from entrypoint scripts
+/tmp/devhost.*
+/tmp/xvfb.pid
+
+# Editor cruft
+.DS_Store
+*.swp
+.idea/
+.vscode/
